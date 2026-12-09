@@ -1,0 +1,37 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "perfelynixs",
+  "main": "src/worker.ts",
+  "compatibility_date": "2025-05-01",
+  "compatibility_flags": [
+    "nodejs_compat",
+    "nodejs_compat_populate_process_env"
+  ],
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": [
+      "/api/*",
+      "/auth/*"
+    ]
+  },
+  "kv_namespaces": [
+    {
+      "binding": "PPLX_KV",
+      "id": "47a2e7033aba45a19e66fb42809590e5"
+    }
+  ],
+  "vars": {
+    "DAHL_BASE_URL": "https://inference.dahl.global/v1",
+    "DAHL_PRIMARY_MODEL": "zai-org/GLM-5.3-Flash",
+    "DAHL_DEEPSEEK_MODEL": "deepseek-ai/DeepSeek-V4-Flash-0731",
+    "DAHL_MINIMAX_MODEL": "MiniMaxAI/MiniMax-M2.7",
+    "GEMINI_MODEL": "gemini-4-hydrogen",
+    "GEMINI_FAST_MODEL": "gemini-3.1-flash-lite",
+    "MEGASEEK_BASE_URL": "https://api.megaseek.dev/v1",
+    "MEGASEEK_MODEL": "deepseek-v4.1-flash",
+    "BANSOS_BASE_URL": "https://bansos.gratis/v1",
+    "EMAIL_FROM": "noreply@perfelynix.com"
+  }
+}

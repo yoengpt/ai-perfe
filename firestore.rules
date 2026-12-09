@@ -1,0 +1,280 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global safety net: deny everything by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Core primitives
+    function isSignedIn() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // Entity validation helpers
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['uid', 'email', 'plan', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'email', 'photoURL', 'plan', 'createdAt', 'updatedAt'])
+        && data.uid is string && data.uid == userId && data.uid == request.auth.uid
+        && data.email is string && data.email.size() <= 254
+        && (!('displayName' in data) || (data.displayName is string && data.displayName.size() <= 120))
+        && (!('photoURL' in data) || (data.photoURL is string && data.photoURL.size() <= 512))
+        && data.plan is string && data.plan in ['free', 'pro', 'max']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSessionThread(data, userId, sessionId) {
+      return data.keys().hasAll(['id', 'userId', 'title', 'mode', 'model', 'isPinned', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'userId', 'title', 'mode', 'model', 'capability', 'projectId', 'isPinned', 'createdAt', 'updatedAt'])
+        && data.id is string && data.id == sessionId
+        && data.userId is string && data.userId == userId && data.userId == request.auth.uid
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 240
+        && data.mode is string && data.mode in ['search', 'computer']
+        && data.model is string && data.model.size() >= 1 && data.model.size() <= 80
+        && (!('capability' in data) || (data.capability is string && data.capability.size() <= 40))
+        && (!('projectId' in data) || (data.projectId is string && data.projectId.size() <= 128))
+        && data.isPinned is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSessionMessage(data, userId, sessionId, messageId) {
+      return data.keys().hasAll(['id', 'userId', 'sessionId', 'query', 'answer', 'mode', 'model', 'feedback', 'createdAt'])
+        && data.keys().hasOnly(['id', 'userId', 'sessionId', 'query', 'answer', 'thoughts', 'mode', 'model', 'capability', 'modelUsed', 'providerUsed', 'connector', 'durationMs', 'feedback', 'sourcesJson', 'relatedJson', 'searchPlanJson', 'webImagesJson', 'workspaceJson', 'mediaJson', 'diagramSvg', 'richBlocksJson', 'createdAt'])
+        && data.id is string && data.id == messageId
+        && data.userId is string && data.userId == userId && data.userId == request.auth.uid
+        && data.sessionId is string && data.sessionId == sessionId
+        && data.query is string && data.query.size() >= 1 && data.query.size() <= 4000
+        && data.answer is string && data.answer.size() <= 60000
+        && (!('thoughts' in data) || (data.thoughts is string && data.thoughts.size() <= 30000))
+        && data.mode is string && data.mode in ['search', 'computer']
+        && data.model is string && data.model.size() >= 1 && data.model.size() <= 80
+        && (!('capability' in data) || (data.capability is string && data.capability.size() <= 40))
+        && (!('modelUsed' in data) || (data.modelUsed is string && data.modelUsed.size() <= 120))
+        && (!('providerUsed' in data) || (data.providerUsed is string && data.providerUsed.size() <= 80))
+        && (!('connector' in data) || (data.connector is string && data.connector.size() <= 64))
+        && (!('durationMs' in data) || (data.durationMs is number && data.durationMs >= 0 && data.durationMs <= 600000))
+        && data.feedback is string && data.feedback in ['none', 'up', 'down']
+        && (!('sourcesJson' in data) || (data.sourcesJson is string && data.sourcesJson.size() <= 32000))
+        && (!('relatedJson' in data) || (data.relatedJson is string && data.relatedJson.size() <= 4000))
+        && (!('searchPlanJson' in data) || (data.searchPlanJson is string && data.searchPlanJson.size() <= 4000))
+        && (!('webImagesJson' in data) || (data.webImagesJson is string && data.webImagesJson.size() <= 32000))
+        && (!('workspaceJson' in data) || (data.workspaceJson is string && data.workspaceJson.size() <= 30000))
+        && (!('mediaJson' in data) || (data.mediaJson is string && data.mediaJson.size() <= 150000))
+        && (!('diagramSvg' in data) || (data.diagramSvg is string && data.diagramSvg.size() <= 60000))
+        && (!('richBlocksJson' in data) || (data.richBlocksJson is string && data.richBlocksJson.size() <= 60000))
+        && data.createdAt is timestamp;
+    }
+
+    function isValidProjectItem(data, userId, projectId) {
+      return data.keys().hasAll(['id', 'userId', 'name', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'userId', 'name', 'description', 'systemPrompt', 'createdAt', 'updatedAt'])
+        && data.id is string && data.id == projectId
+        && data.userId is string && data.userId == userId && data.userId == request.auth.uid
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
+        && (!('description' in data) || (data.description is string && data.description.size() <= 600))
+        && (!('systemPrompt' in data) || (data.systemPrompt is string && data.systemPrompt.size() <= 4000))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidTeammateItem(data, userId, teammateId) {
+      return data.keys().hasAll(['id', 'userId', 'name', 'role', 'instructions', 'active', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'userId', 'name', 'role', 'instructions', 'active', 'createdAt', 'updatedAt'])
+        && data.id is string && data.id == teammateId
+        && data.userId is string && data.userId == userId && data.userId == request.auth.uid
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 100
+        && data.role is string && data.role.size() >= 1 && data.role.size() <= 160
+        && data.instructions is string && data.instructions.size() >= 1 && data.instructions.size() <= 4000
+        && data.active is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAutomationItem(data, userId, automationId) {
+      return data.keys().hasAll(['id', 'userId', 'title', 'prompt', 'cadence', 'enabled', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'userId', 'title', 'prompt', 'cadence', 'enabled', 'lastOutput', 'createdAt', 'updatedAt'])
+        && data.id is string && data.id == automationId
+        && data.userId is string && data.userId == userId && data.userId == request.auth.uid
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 160
+        && data.prompt is string && data.prompt.size() >= 1 && data.prompt.size() <= 2000
+        && data.cadence is string && data.cadence in ['daily', 'weekly', 'hourly']
+        && data.enabled is bool
+        && (!('lastOutput' in data) || (data.lastOutput is string && data.lastOutput.size() <= 30000))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidArtifactItem(data, userId, artifactId) {
+      return data.keys().hasAll(['id', 'userId', 'title', 'kind', 'content', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'userId', 'title', 'kind', 'content', 'sessionId', 'createdAt', 'updatedAt'])
+        && data.id is string && data.id == artifactId
+        && data.userId is string && data.userId == userId && data.userId == request.auth.uid
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 180
+        && data.kind is string && data.kind in ['diagram', 'document', 'code', 'image', 'three_d', 'workspace']
+        && data.content is string && data.content.size() >= 1 && data.content.size() <= 80000
+        && (!('sessionId' in data) || (data.sessionId is string && data.sessionId.size() <= 128))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSharedSession(data, shareId) {
+      return data.keys().hasAll(['id', 'ownerId', 'title', 'query', 'answer', 'createdAt'])
+        && data.keys().hasOnly(['id', 'ownerId', 'title', 'query', 'answer', 'sourcesJson', 'createdAt'])
+        && data.id is string && data.id == shareId
+        && data.ownerId is string && data.ownerId == request.auth.uid
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 240
+        && data.query is string && data.query.size() >= 1 && data.query.size() <= 4000
+        && data.answer is string && data.answer.size() >= 1 && data.answer.size() <= 60000
+        && (!('sourcesJson' in data) || (data.sourcesJson is string && data.sourcesJson.size() <= 32000))
+        && data.createdAt is timestamp;
+    }
+
+    // Users collection (PII isolated to owner)
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+      allow create: if isValidId(userId) && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId) && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'photoURL', 'plan', 'updatedAt']);
+      allow delete: if false;
+
+      match /sessions/{sessionId} {
+        allow get: if isValidId(userId) && isValidId(sessionId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId);
+        allow create: if isValidId(userId) && isValidId(sessionId) && isOwner(userId)
+          && isValidSessionThread(incoming(), userId, sessionId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(userId) && isValidId(sessionId) && isOwner(userId)
+          && isValidSessionThread(incoming(), userId, sessionId)
+          && incoming().id == existing().id
+          && incoming().userId == existing().userId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'isPinned', 'model', 'mode', 'capability', 'updatedAt']);
+        allow delete: if isValidId(userId) && isValidId(sessionId) && isOwner(userId);
+
+        match /messages/{messageId} {
+          allow get: if isValidId(userId) && isValidId(sessionId) && isValidId(messageId) && isOwner(userId);
+          allow list: if isValidId(userId) && isValidId(sessionId) && isOwner(userId);
+          allow create: if isValidId(userId) && isValidId(sessionId) && isValidId(messageId) && isOwner(userId)
+            && isValidSessionMessage(incoming(), userId, sessionId, messageId)
+            && incoming().createdAt == request.time
+            && exists(/databases/$(database)/documents/users/$(userId)/sessions/$(sessionId));
+          allow update: if isValidId(userId) && isValidId(sessionId) && isValidId(messageId) && isOwner(userId)
+            && isValidSessionMessage(incoming(), userId, sessionId, messageId)
+            && incoming().id == existing().id
+            && incoming().userId == existing().userId
+            && incoming().sessionId == existing().sessionId
+            && incoming().createdAt == existing().createdAt
+            && incoming().diff(existing()).affectedKeys().hasOnly(['feedback', 'answer', 'thoughts', 'modelUsed', 'providerUsed', 'sourcesJson', 'relatedJson', 'searchPlanJson', 'webImagesJson', 'workspaceJson', 'mediaJson', 'diagramSvg', 'richBlocksJson', 'durationMs']);
+          allow delete: if isValidId(userId) && isValidId(sessionId) && isValidId(messageId) && isOwner(userId);
+        }
+      }
+
+      match /projects/{projectId} {
+        allow get: if isValidId(userId) && isValidId(projectId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId);
+        allow create: if isValidId(userId) && isValidId(projectId) && isOwner(userId)
+          && isValidProjectItem(incoming(), userId, projectId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(userId) && isValidId(projectId) && isOwner(userId)
+          && isValidProjectItem(incoming(), userId, projectId)
+          && incoming().id == existing().id
+          && incoming().userId == existing().userId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'description', 'systemPrompt', 'updatedAt']);
+        allow delete: if isValidId(userId) && isValidId(projectId) && isOwner(userId);
+      }
+
+      match /teammates/{teammateId} {
+        allow get: if isValidId(userId) && isValidId(teammateId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId);
+        allow create: if isValidId(userId) && isValidId(teammateId) && isOwner(userId)
+          && isValidTeammateItem(incoming(), userId, teammateId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(userId) && isValidId(teammateId) && isOwner(userId)
+          && isValidTeammateItem(incoming(), userId, teammateId)
+          && incoming().id == existing().id
+          && incoming().userId == existing().userId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'role', 'instructions', 'active', 'updatedAt']);
+        allow delete: if isValidId(userId) && isValidId(teammateId) && isOwner(userId);
+      }
+
+      match /automations/{automationId} {
+        allow get: if isValidId(userId) && isValidId(automationId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId);
+        allow create: if isValidId(userId) && isValidId(automationId) && isOwner(userId)
+          && isValidAutomationItem(incoming(), userId, automationId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(userId) && isValidId(automationId) && isOwner(userId)
+          && isValidAutomationItem(incoming(), userId, automationId)
+          && incoming().id == existing().id
+          && incoming().userId == existing().userId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'prompt', 'cadence', 'enabled', 'lastOutput', 'updatedAt']);
+        allow delete: if isValidId(userId) && isValidId(automationId) && isOwner(userId);
+      }
+
+      match /artifacts/{artifactId} {
+        allow get: if isValidId(userId) && isValidId(artifactId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId);
+        allow create: if isValidId(userId) && isValidId(artifactId) && isOwner(userId)
+          && isValidArtifactItem(incoming(), userId, artifactId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(userId) && isValidId(artifactId) && isOwner(userId)
+          && isValidArtifactItem(incoming(), userId, artifactId)
+          && incoming().id == existing().id
+          && incoming().userId == existing().userId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'kind', 'content', 'updatedAt']);
+        allow delete: if isValidId(userId) && isValidId(artifactId) && isOwner(userId);
+      }
+    }
+
+    // Public single-document shared snapshots (no listing allowed)
+    match /sharedSessions/{shareId} {
+      allow get: if isValidId(shareId);
+      allow list: if false;
+      allow create: if isValidId(shareId) && isSignedIn()
+        && isValidSharedSession(incoming(), shareId)
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isValidId(shareId) && isSignedIn() && existing().ownerId == request.auth.uid;
+    }
+  }
+}

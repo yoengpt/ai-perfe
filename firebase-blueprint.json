@@ -1,0 +1,181 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated Perplexity user profile and subscription tier",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "displayName": { "type": "string", "minLength": 0, "maxLength": 120 },
+        "email": { "type": "string", "format": "email", "maxLength": 254 },
+        "photoURL": { "type": "string", "maxLength": 512 },
+        "plan": { "type": "string", "enum": ["free", "pro", "max"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "plan", "createdAt", "updatedAt"]
+    },
+    "SessionThread": {
+      "title": "SessionThread",
+      "description": "A search or computer conversation session owned by a user",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "title": { "type": "string", "minLength": 1, "maxLength": 240 },
+        "mode": { "type": "string", "enum": ["search", "computer"] },
+        "model": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "capability": { "type": "string", "maxLength": 40 },
+        "projectId": { "type": "string", "maxLength": 128 },
+        "isPinned": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "userId", "title", "mode", "model", "isPinned", "createdAt", "updatedAt"]
+    },
+    "SessionMessage": {
+      "title": "SessionMessage",
+      "description": "An individual turn (query + grounded AI answer + sources) inside a session",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "sessionId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "query": { "type": "string", "minLength": 1, "maxLength": 4000 },
+        "answer": { "type": "string", "minLength": 0, "maxLength": 60000 },
+        "thoughts": { "type": "string", "maxLength": 30000 },
+        "mode": { "type": "string", "enum": ["search", "computer"] },
+        "model": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "capability": { "type": "string", "maxLength": 40 },
+        "modelUsed": { "type": "string", "maxLength": 120 },
+        "providerUsed": { "type": "string", "maxLength": 80 },
+        "connector": { "type": "string", "maxLength": 64 },
+        "durationMs": { "type": "number" },
+        "feedback": { "type": "string", "enum": ["none", "up", "down"] },
+        "sourcesJson": { "type": "string", "maxLength": 32000 },
+        "relatedJson": { "type": "string", "maxLength": 4000 },
+        "searchPlanJson": { "type": "string", "maxLength": 4000 },
+        "webImagesJson": { "type": "string", "maxLength": 32000 },
+        "workspaceJson": { "type": "string", "maxLength": 30000 },
+        "mediaJson": { "type": "string", "maxLength": 150000 },
+        "diagramSvg": { "type": "string", "maxLength": 60000 },
+        "richBlocksJson": { "type": "string", "maxLength": 60000 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "userId", "sessionId", "query", "answer", "mode", "model", "feedback", "createdAt"]
+    },
+    "ProjectItem": {
+      "title": "ProjectItem",
+      "description": "A persistent Perplexity Space/Project with custom instructions",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "description": { "type": "string", "maxLength": 600 },
+        "systemPrompt": { "type": "string", "maxLength": 4000 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "userId", "name", "createdAt", "updatedAt"]
+    },
+    "TeammateItem": {
+      "title": "TeammateItem",
+      "description": "A persistent AI teammate agent configured by the user",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "name": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "role": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "instructions": { "type": "string", "minLength": 1, "maxLength": 4000 },
+        "active": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "userId", "name", "role", "instructions", "active", "createdAt", "updatedAt"]
+    },
+    "AutomationItem": {
+      "title": "AutomationItem",
+      "description": "Scheduled recurring search/computer automation",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "title": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "prompt": { "type": "string", "minLength": 1, "maxLength": 2000 },
+        "cadence": { "type": "string", "enum": ["daily", "weekly", "hourly"] },
+        "enabled": { "type": "boolean" },
+        "lastOutput": { "type": "string", "maxLength": 30000 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "userId", "title", "prompt", "cadence", "enabled", "createdAt", "updatedAt"]
+    },
+    "ArtifactItem": {
+      "title": "ArtifactItem",
+      "description": "Saved deliverable (diagram, report, code, or brief) generated by Perplexity",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "title": { "type": "string", "minLength": 1, "maxLength": 180 },
+        "kind": { "type": "string", "enum": ["diagram", "document", "code", "image", "three_d", "workspace"] },
+        "content": { "type": "string", "minLength": 1, "maxLength": 80000 },
+        "sessionId": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "userId", "title", "kind", "content", "createdAt", "updatedAt"]
+    },
+    "SharedSession": {
+      "title": "SharedSession",
+      "description": "Publicly readable snapshot of a shared thread",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "title": { "type": "string", "minLength": 1, "maxLength": 240 },
+        "query": { "type": "string", "minLength": 1, "maxLength": 4000 },
+        "answer": { "type": "string", "minLength": 1, "maxLength": 60000 },
+        "sourcesJson": { "type": "string", "maxLength": 32000 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerId", "title", "query", "answer", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user profile and plan tier"
+    },
+    "/users/{userId}/sessions/{sessionId}": {
+      "schema": { "$ref": "#/entities/SessionThread" },
+      "description": "User search and computer sessions"
+    },
+    "/users/{userId}/sessions/{sessionId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/SessionMessage" },
+      "description": "Individual query and answer turns within a session"
+    },
+    "/users/{userId}/projects/{projectId}": {
+      "schema": { "$ref": "#/entities/ProjectItem" },
+      "description": "User projects and spaces"
+    },
+    "/users/{userId}/teammates/{teammateId}": {
+      "schema": { "$ref": "#/entities/TeammateItem" },
+      "description": "Persistent AI teammates"
+    },
+    "/users/{userId}/automations/{automationId}": {
+      "schema": { "$ref": "#/entities/AutomationItem" },
+      "description": "Scheduled automations"
+    },
+    "/users/{userId}/artifacts/{artifactId}": {
+      "schema": { "$ref": "#/entities/ArtifactItem" },
+      "description": "Generated deliverables and SVG diagrams"
+    },
+    "/sharedSessions/{shareId}": {
+      "schema": { "$ref": "#/entities/SharedSession" },
+      "description": "Publicly readable snapshots of shared threads (get only)"
+    }
+  }
+}
